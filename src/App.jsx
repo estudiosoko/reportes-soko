@@ -319,6 +319,11 @@ const getEmbedInfo = (rawUrl, platform) => {
 function FeaturedPostCard({ post, index, theme, platform }) {
   const embedInfo = useMemo(() => getEmbedInfo(post.url, platform), [post.url, platform]);
   const coverSrc = post.coverImageUrl || embedInfo?.thumbnail || '';
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [coverSrc]);
 
   const metricsList = [
     { label: 'Vistas', value: post.views, icon: Eye },
@@ -358,14 +363,14 @@ function FeaturedPostCard({ post, index, theme, platform }) {
       </div>
 
       {/* Portada limpia de la publicación (ideal para PDF sin interfaz de la red social) */}
-      {coverSrc ? (
+      {coverSrc && !imgError ? (
         <div className="bg-neutral-100 border-b border-neutral-100 flex flex-col">
           <div className="w-full overflow-hidden bg-neutral-200/50">
             <img
               src={coverSrc}
               alt={post.title || `Publicación #${index + 1}`}
               className="w-full h-auto max-h-[420px] object-cover block"
-              crossOrigin="anonymous"
+              onError={() => setImgError(true)}
             />
           </div>
           {post.url && (
@@ -967,7 +972,24 @@ export default function App() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => onSuccess(reader.result);
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 480;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+        onSuccess(compressedDataUrl);
+      };
+      img.onerror = () => {
+        showToast('No se pudo procesar la imagen');
+      };
+      img.src = reader.result;
+    };
     reader.readAsDataURL(file);
   };
 
