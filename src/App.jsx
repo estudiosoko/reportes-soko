@@ -1571,7 +1571,6 @@ export default function App() {
         }
       `}</style>
 
-      {/* Barra superior (oculta al imprimir) */}
       {/* Barra superior (oculta al imprimir o en modo solo lectura del cliente) */}
       {!isReadOnlyMode ? (
       <header className="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200/80">
