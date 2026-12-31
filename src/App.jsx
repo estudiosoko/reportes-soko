@@ -318,12 +318,6 @@ const getEmbedInfo = (rawUrl, platform) => {
 // --- Tarjeta de Post Destacado (Vista Cliente) ---
 function FeaturedPostCard({ post, index, theme, platform }) {
   const embedInfo = useMemo(() => getEmbedInfo(post.url, platform), [post.url, platform]);
-  const coverSrc = post.coverImageUrl || embedInfo?.thumbnail || '';
-  const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [coverSrc]);
 
   const metricsList = [
     { label: 'Vistas', value: post.views, icon: Eye },
@@ -362,15 +356,17 @@ function FeaturedPostCard({ post, index, theme, platform }) {
         )}
       </div>
 
-      {/* Portada limpia de la publicación (ideal para PDF sin interfaz de la red social) */}
-      {coverSrc && !imgError ? (
+      {/* Incrustación nativa de Instagram, TikTok o YouTube */}
+      {embedInfo ? (
         <div className="bg-neutral-100 border-b border-neutral-100 flex flex-col">
-          <div className="w-full overflow-hidden bg-neutral-200/50">
-            <img
-              src={coverSrc}
-              alt={post.title || `Publicación #${index + 1}`}
-              className="w-full h-auto max-h-[420px] object-cover block"
-              onError={() => setImgError(true)}
+          <div className={`w-full overflow-hidden bg-white ${embedInfo.aspectClass}`}>
+            <iframe
+              src={embedInfo.src}
+              title={post.title || `Publicación #${index + 1}`}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              loading="lazy"
             />
           </div>
           {post.url && (
@@ -2775,46 +2771,6 @@ export default function App() {
                       onChange={(e) => updatePost(post.id, 'title', e.target.value)}
                       className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs"
                     />
-                    {/* Portada de la publicación (para que se vea en el PDF sin iframe) */}
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                      <input
-                        type="url"
-                        placeholder="URL de imagen de portada (opcional)..."
-                        value={
-                          post.coverImageUrl && !post.coverImageUrl.startsWith('data:')
-                            ? post.coverImageUrl
-                            : ''
-                        }
-                        onChange={(e) => updatePost(post.id, 'coverImageUrl', e.target.value)}
-                        className="flex-1 px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs"
-                      />
-                      <div className="flex items-center gap-2 shrink-0">
-                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-[11px] font-semibold hover:bg-neutral-800">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          {post.coverImageUrl ? 'Cambiar portada' : 'Subir portada'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) =>
-                              handleImageUpload(e, (res) => {
-                                updatePost(post.id, 'coverImageUrl', res);
-                                showToast('Portada cargada');
-                              })
-                            }
-                            className="hidden"
-                          />
-                        </label>
-                        {post.coverImageUrl && (
-                          <button
-                            type="button"
-                            onClick={() => updatePost(post.id, 'coverImageUrl', '')}
-                            className="text-[11px] text-neutral-500 hover:text-rose-600"
-                          >
-                            Quitar
-                          </button>
-                        )}
-                      </div>
-                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
                       {[
                         ['views', 'Vistas'],
